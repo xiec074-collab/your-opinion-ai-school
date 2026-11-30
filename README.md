@@ -1,5 +1,9 @@
 # opnion — AI at school
 
+Public mobile site: https://xiec074-collab.github.io/your-opinion-ai-school/
+
+GitHub Pages deploys the root of the `main` branch automatically. To publish future edits from this folder, commit and push them to `main` (`git add .`, `git commit -m "Describe change"`, `git push`). This static version keeps browsing, likes, and comments on each visitor's own device; it cannot share comments or send receipt data to the Arduino. The Mac's local `server.js` and the future Supabase integration are separate from GitHub Pages. The Arduino test panel is available in desktop Chrome by adding `?arduino-test` to the public URL or localhost URL.
+
 Run `node server.js` in this folder, then open `http://localhost:3000`.
 
 Visitor comments are saved in `visitor-comments.json` in this folder and appear to the next visitor using the same server. To share the site across devices, host this Node server on a reachable computer or hosting provider with persistent storage. Opening `index.html` directly remains a local preview; comments in that mode stay on that browser only.
