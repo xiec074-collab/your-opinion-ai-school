@@ -1,0 +1,1 @@
+{"name":"your-opinion-print-bridge","private":true,"type":"module","scripts":{"bridge":"node bridge.js"},"dependencies":{"@supabase/supabase-js":"2.112.3","serialport":"13.0.0"}}
