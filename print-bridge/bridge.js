@@ -72,13 +72,21 @@ if(mode==='dry-run'){
   log('DRY RUN: database unchanged; serial not opened',JSON.stringify(data));
   log('Would send:',...messages(data));
 }else{
-  if(mode==='continuous')log('Continuous mode only takes jobs created after startup; existing queued jobs remain untouched. Press Ctrl+C to stop.');
+  if(mode==='continuous'){
+    const {error}=await db.from('print_jobs').select('session_id',{head:true,count:'exact'}).limit(1);
+    if(error)throw Error(`Supabase connection failed: ${error.message}`);
+    const ports=await SerialPort.list();
+    if(!ports.some(port=>port.path===SERIAL_PORT))throw Error(`Arduino port ${SERIAL_PORT} is not available. Run: node bridge.js ports`);
+    log(`Supabase connected; Arduino port found: ${SERIAL_PORT}. Serial opens when a new job arrives.`);
+    log('Only jobs created after this startup will be claimed. Existing queued jobs remain untouched. Press Ctrl+C to stop.');
+  }
   const after=mode==='continuous'?new Date().toISOString():null;
   let running=true;process.on('SIGINT',()=>{running=false;log('Stopping after current job…')});
+  let lastIdleLog=0;
   while(running){
     try{
       const job=await claim(mode==='once'?session:null,after);
-      if(!job){if(mode==='once'){log('No queued job with that UUID');break}await sleep(Math.max(2,Number(process.env.POLL_SECONDS)||3)*1000);continue}
+      if(!job){if(mode==='once'){log('No queued job with that UUID');break}if(Date.now()-lastIdleLog>30000){log('Waiting for new print jobs…');lastIdleLog=Date.now()}await sleep(Math.max(2,Number(process.env.POLL_SECONDS)||3)*1000);continue}
       log('Claimed',job.session_id,job.display_session_id);
       const status=await print(job);
       await update(job,status,status==='uncertain'?'Last serial line may have triggered printing; inspect paper before retrying':status==='failed'?'Failed before last serial line; inspect connection':null);
