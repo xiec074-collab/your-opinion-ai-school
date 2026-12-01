@@ -2,6 +2,7 @@ import { SerialPort, ReadlineParser } from 'serialport';
 import { createClient } from '@supabase/supabase-js';
 import os from 'node:os';
 import crypto from 'node:crypto';
+import { stat } from 'node:fs/promises';
 
 const args = process.argv.slice(2);
 const mode = args[0];
@@ -75,8 +76,9 @@ if(mode==='dry-run'){
   if(mode==='continuous'){
     const {error}=await db.from('print_jobs').select('session_id',{head:true,count:'exact'}).limit(1);
     if(error)throw Error(`Supabase connection failed: ${error.message}`);
-    const ports=await SerialPort.list();
-    if(!ports.some(port=>port.path===SERIAL_PORT))throw Error(`Arduino port ${SERIAL_PORT} is not available. Run: node bridge.js ports`);
+    let device;
+    try { device=await stat(SERIAL_PORT); } catch { throw Error(`Arduino port ${SERIAL_PORT} is not available. Run: node bridge.js ports`); }
+    if(!device.isCharacterDevice())throw Error(`Serial path is not a device: ${SERIAL_PORT}`);
     log(`Supabase connected; Arduino port found: ${SERIAL_PORT}. Serial opens when a new job arrives.`);
     log('Only jobs created after this startup will be claimed. Existing queued jobs remain untouched. Press Ctrl+C to stop.');
   }
